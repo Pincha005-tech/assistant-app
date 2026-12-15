@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../core/agenda.dart';
 import '../../core/copy.dart';
 import '../../core/format_date.dart';
-import '../../data/local/records.dart';
 import '../../theme/nova_theme.dart';
 import '../../ui/nova_card.dart';
 import '../shell/nova_scope.dart';
 import 'item_sheet.dart';
 
-enum AgendaFilter { today, week, upcoming }
-
+/// L'agenda affiche les événements ET les tâches datées, calculés à partir
+/// des mêmes données que l'écran des tâches : aucune liste n'est dupliquée.
 class AgendaScreen extends StatefulWidget {
   const AgendaScreen({super.key});
 
@@ -23,17 +23,39 @@ class _AgendaScreenState extends State<AgendaScreen> {
   @override
   Widget build(BuildContext context) {
     final store = NovaScope.of(context);
-    final now = DateTime.now();
-    final events = store.events.where((event) => _matches(event, now)).toList();
+    final entries = agendaFor(
+      events: store.events,
+      tasks: store.tasks,
+      filter: _filter,
+      now: store.now,
+    );
     return Scaffold(
       appBar: AppBar(
         title: const Text(Copy.agendaTile),
         actions: [
-          IconButton(
-            key: const Key('add_event_button'),
-            tooltip: Copy.addEvent,
-            onPressed: () => showEventSheet(context),
+          PopupMenuButton<String>(
+            key: const Key('add_agenda_button'),
+            tooltip: Copy.add,
             icon: const Icon(Icons.add),
+            onSelected: (value) {
+              if (value == 'event') {
+                showEventSheet(context);
+              } else {
+                showTaskSheet(context);
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                key: Key('add_event_button'),
+                value: 'event',
+                child: Text(Copy.addEvent),
+              ),
+              PopupMenuItem(
+                key: Key('add_task_from_agenda'),
+                value: 'task',
+                child: Text(Copy.addTask),
+              ),
+            ],
           ),
         ],
       ),
@@ -45,89 +67,47 @@ class _AgendaScreenState extends State<AgendaScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _FilterChip(
-                  label: Copy.today,
-                  selected: _filter == AgendaFilter.today,
-                  onTap: () => setState(() => _filter = AgendaFilter.today),
-                ),
-                _FilterChip(
-                  label: Copy.thisWeek,
-                  selected: _filter == AgendaFilter.week,
-                  onTap: () => setState(() => _filter = AgendaFilter.week),
-                ),
-                _FilterChip(
-                  label: Copy.upcoming,
-                  selected: _filter == AgendaFilter.upcoming,
-                  onTap: () => setState(() => _filter = AgendaFilter.upcoming),
-                ),
+                for (final (filter, label, key) in const [
+                  (AgendaFilter.today, Copy.today, 'filter_today'),
+                  (AgendaFilter.week, Copy.thisWeek, 'filter_week'),
+                  (AgendaFilter.upcoming, Copy.upcoming, 'filter_upcoming'),
+                  (AgendaFilter.history, Copy.history, 'filter_history'),
+                ])
+                  _FilterChip(
+                    chipKey: Key(key),
+                    label: label,
+                    selected: _filter == filter,
+                    onTap: () => setState(() => _filter = filter),
+                  ),
               ],
             ),
           ),
           Expanded(
-            child: events.isEmpty
+            child: entries.isEmpty
                 ? const Center(child: Text(Copy.emptyAgenda))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: events.length,
+                    itemCount: entries.length,
                     itemBuilder: (context, index) {
-                      final event = events[index];
+                      final entry = entries[index];
                       final showHeading =
-                          index == 0 ||
-                          dateOnly(events[index - 1].startsAt) !=
-                              dateOnly(event.startsAt);
+                          index == 0 || entries[index - 1].day != entry.day;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (showHeading) ...[
+                          if (showHeading)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8, top: 8),
                               child: Text(
-                                formatDayHeading(event.startsAt),
-                                style: const TextStyle(fontWeight: FontWeight.w700),
+                                formatDayHeading(entry.start),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ],
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: NovaCard(
-                              onTap: () => showEventSheet(context, existing: event),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.schedule,
-                                    color: NovaColors.blue,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${formatClock(event.startsAt)} – ${formatClock(event.endsAt)}',
-                                          style: const TextStyle(
-                                            color: NovaColors.textMuted,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                        Text(
-                                          event.title,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        if (event.detail.isNotEmpty)
-                                          Text(
-                                            event.detail,
-                                            style: const TextStyle(
-                                              color: NovaColors.textFaint,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            child: _EntryCard(entry: entry),
                           ),
                         ],
                       );
@@ -138,27 +118,98 @@ class _AgendaScreenState extends State<AgendaScreen> {
       ),
     );
   }
+}
 
-  bool _matches(CalendarEvent event, DateTime now) {
-    final start = dateOnly(event.startsAt);
-    final today = dateOnly(now);
-    return switch (_filter) {
-      AgendaFilter.today => start == today,
-      AgendaFilter.week =>
-        !start.isBefore(startOfWeek(now)) &&
-            start.isBefore(startOfWeek(now).add(const Duration(days: 7))),
-      AgendaFilter.upcoming => start.isAfter(today),
-    };
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({required this.entry});
+
+  final AgendaEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final isTask = entry.kind == AgendaKind.task;
+    final timeLabel = entry.hasTime
+        ? (entry.end == null
+              ? formatClock(entry.start)
+              : '${formatClock(entry.start)} – ${formatClock(entry.end!)}')
+        : (isTask ? Copy.allDay : '');
+    return NovaCard(
+      onTap: () {
+        final task = entry.task;
+        final event = entry.event;
+        if (task != null) {
+          showTaskSheet(context, existing: task);
+        } else if (event != null) {
+          showEventSheet(context, existing: event);
+        }
+      },
+      child: Row(
+        children: [
+          if (isTask)
+            Checkbox(
+              value: entry.done,
+              onChanged: (value) {
+                NovaScope.read(
+                  context,
+                ).updateTask(entry.task!.copyWith(done: value ?? false));
+              },
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Icon(Icons.schedule, color: NovaColors.blue),
+            ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [
+                    if (timeLabel.isNotEmpty) timeLabel,
+                    isTask ? Copy.taskKind : Copy.eventKind,
+                  ].join(' · '),
+                  style: const TextStyle(
+                    color: NovaColors.textMuted,
+                    fontSize: 12,
+                  ),
+                ),
+                Text(
+                  entry.title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    decoration: entry.done ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                if (entry.detail.isNotEmpty)
+                  Text(
+                    entry.detail,
+                    style: const TextStyle(color: NovaColors.textFaint),
+                  ),
+              ],
+            ),
+          ),
+          if (isTask && entry.task!.reminderMinutes != null)
+            const Icon(
+              Icons.notifications_active_outlined,
+              size: 18,
+              color: NovaColors.textFaint,
+            ),
+        ],
+      ),
+    );
   }
 }
 
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
+    required this.chipKey,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  final Key chipKey;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -166,6 +217,7 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FilterChip(
+      key: chipKey,
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),

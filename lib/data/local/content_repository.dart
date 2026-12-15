@@ -3,7 +3,14 @@ import 'records.dart';
 abstract class ContentRepository {
   Future<List<TaskItem>> listTasks();
 
-  Future<TaskItem> addTask({required String title, DateTime? dueAt});
+  Future<TaskItem> addTask({
+    required String title,
+    DateTime? dueAt,
+    String description = '',
+    bool hasTime = false,
+    int? durationMinutes,
+    int? reminderMinutes,
+  });
 
   Future<void> updateTask(TaskItem task);
 

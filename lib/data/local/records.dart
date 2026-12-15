@@ -1,42 +1,44 @@
-enum SourceLink { off, authorizationRequired, connected }
+/// Sources de notifications que Nova sait collecter.
+/// Chaque source correspond à une ou plusieurs applications Android.
+enum NotificationSource {
+  whatsapp('whatsapp', ['com.whatsapp', 'com.whatsapp.w4b']),
+  gmail('gmail', ['com.google.android.gm']),
+  sms('sms', [
+    'com.google.android.apps.messaging',
+    'com.android.mms',
+    'com.samsung.android.messaging',
+  ]);
 
-SourceLink sourceLinkFromStorage(String? value) {
-  return switch (value) {
-    'authorization_required' => SourceLink.authorizationRequired,
-    'connected' => SourceLink.connected,
-    _ => SourceLink.off,
-  };
-}
+  const NotificationSource(this.id, this.packages);
 
-String sourceLinkToStorage(SourceLink link) {
-  return switch (link) {
-    SourceLink.off => 'off',
-    SourceLink.authorizationRequired => 'authorization_required',
-    SourceLink.connected => 'connected',
-  };
-}
+  final String id;
+  final List<String> packages;
 
-/// Allumer une source ne la marque jamais connectée.
-/// Seul un vrai connecteur pourra poser l'état [SourceLink.connected].
-SourceLink sourceAfterToggle({
-  required bool enabled,
-  required SourceLink current,
-}) {
-  if (!enabled) {
-    return SourceLink.off;
+  static NotificationSource? fromId(String id) {
+    for (final source in values) {
+      if (source.id == id) {
+        return source;
+      }
+    }
+    return null;
   }
-  if (current == SourceLink.connected) {
-    return current;
+
+  static NotificationSource? fromPackage(String package) {
+    for (final source in values) {
+      if (source.packages.contains(package)) {
+        return source;
+      }
+    }
+    return null;
   }
-  return SourceLink.authorizationRequired;
 }
 
 class UserPreferences {
   const UserPreferences({
     required this.profileName,
     required this.autoSummaryRequested,
-    required this.whatsapp,
-    required this.gmail,
+    required this.collectNotifications,
+    required this.enabledSources,
   });
 
   static const fallbackName = 'Agostinho';
@@ -44,26 +46,33 @@ class UserPreferences {
   static const defaults = UserPreferences(
     profileName: fallbackName,
     autoSummaryRequested: false,
-    whatsapp: SourceLink.off,
-    gmail: SourceLink.off,
+    collectNotifications: false,
+    enabledSources: {
+      NotificationSource.whatsapp,
+      NotificationSource.gmail,
+      NotificationSource.sms,
+    },
   );
 
   final String profileName;
   final bool autoSummaryRequested;
-  final SourceLink whatsapp;
-  final SourceLink gmail;
+
+  /// Interrupteur général. Désactivé par défaut : rien n'est collecté tant
+  /// que l'utilisateur ne l'a pas allumé ET autorisé l'accès dans Android.
+  final bool collectNotifications;
+  final Set<NotificationSource> enabledSources;
 
   UserPreferences copyWith({
     String? profileName,
     bool? autoSummaryRequested,
-    SourceLink? whatsapp,
-    SourceLink? gmail,
+    bool? collectNotifications,
+    Set<NotificationSource>? enabledSources,
   }) {
     return UserPreferences(
       profileName: profileName ?? this.profileName,
       autoSummaryRequested: autoSummaryRequested ?? this.autoSummaryRequested,
-      whatsapp: whatsapp ?? this.whatsapp,
-      gmail: gmail ?? this.gmail,
+      collectNotifications: collectNotifications ?? this.collectNotifications,
+      enabledSources: enabledSources ?? this.enabledSources,
     );
   }
 }
@@ -75,24 +84,61 @@ class TaskItem {
     required this.dueAt,
     required this.done,
     required this.updatedAt,
+    this.description = '',
+    this.hasTime = false,
+    this.durationMinutes,
+    this.reminderMinutes,
   });
 
   final String id;
   final String title;
+  final String description;
+
+  /// Échéance en heure locale. Si [hasTime] est faux, seule la date compte
+  /// (l'heure stockée est minuit).
   final DateTime? dueAt;
+  final bool hasTime;
+  final int? durationMinutes;
+
+  /// Rappel demandé avant l'échéance, en minutes. Nul = aucun rappel.
+  final int? reminderMinutes;
   final bool done;
   final DateTime updatedAt;
 
+  /// Moment où le rappel doit sonner, ou nul s'il n'y a pas de rappel.
+  DateTime? get reminderAt {
+    final due = dueAt;
+    final before = reminderMinutes;
+    if (due == null || before == null || !hasTime) {
+      return null;
+    }
+    return due.subtract(Duration(minutes: before));
+  }
+
   TaskItem copyWith({
     String? title,
+    String? description,
     DateTime? dueAt,
     bool clearDueAt = false,
+    bool? hasTime,
+    int? durationMinutes,
+    bool clearDuration = false,
+    int? reminderMinutes,
+    bool clearReminder = false,
     bool? done,
   }) {
     return TaskItem(
       id: id,
       title: title ?? this.title,
+      description: description ?? this.description,
       dueAt: clearDueAt ? null : (dueAt ?? this.dueAt),
+      hasTime: clearDueAt ? false : (hasTime ?? this.hasTime),
+      durationMinutes: clearDuration
+          ? null
+          : (durationMinutes ?? this.durationMinutes),
+      reminderMinutes: clearReminder
+          ? null
+          : (reminderMinutes ?? this.reminderMinutes),
       done: done ?? this.done,
       updatedAt: DateTime.now(),
     );

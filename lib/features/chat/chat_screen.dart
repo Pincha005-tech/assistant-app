@@ -298,7 +298,7 @@ class _GeneratingIndicator extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          'Audrey prépare une réponse…',
+          'Nova prépare une réponse…',
           key: Key('generating_indicator'),
           style: TextStyle(color: NovaColors.textMuted),
         ),

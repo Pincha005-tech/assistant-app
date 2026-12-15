@@ -19,20 +19,35 @@ class SqliteContentRepository implements ContentRepository {
   }
 
   @override
-  Future<TaskItem> addTask({required String title, DateTime? dueAt}) async {
+  Future<TaskItem> addTask({
+    required String title,
+    DateTime? dueAt,
+    String description = '',
+    bool hasTime = false,
+    int? durationMinutes,
+    int? reminderMinutes,
+  }) async {
     final trimmed = _requiredText(title);
     final now = DateTime.now();
     final task = TaskItem(
       id: newId(),
       title: trimmed,
+      description: description.trim(),
       dueAt: dueAt,
+      hasTime: dueAt != null && hasTime,
+      durationMinutes: dueAt != null && hasTime ? durationMinutes : null,
+      reminderMinutes: dueAt != null && hasTime ? reminderMinutes : null,
       done: false,
       updatedAt: now,
     );
     await _db.insert('tasks', {
       'id': task.id,
       'title': task.title,
+      'description': task.description,
       'due_at': dueAt?.millisecondsSinceEpoch,
+      'has_time': task.hasTime ? 1 : 0,
+      'duration_min': task.durationMinutes,
+      'reminder_min': task.reminderMinutes,
       'done': 0,
       'created_at': now.millisecondsSinceEpoch,
       'updated_at': now.millisecondsSinceEpoch,
@@ -43,11 +58,16 @@ class SqliteContentRepository implements ContentRepository {
   @override
   Future<void> updateTask(TaskItem task) async {
     final trimmed = _requiredText(task.title);
+    final timed = task.dueAt != null && task.hasTime;
     await _db.update(
       'tasks',
       {
         'title': trimmed,
+        'description': task.description.trim(),
         'due_at': task.dueAt?.millisecondsSinceEpoch,
+        'has_time': timed ? 1 : 0,
+        'duration_min': timed ? task.durationMinutes : null,
+        'reminder_min': timed ? task.reminderMinutes : null,
         'done': task.done ? 1 : 0,
         'updated_at': DateTime.now().millisecondsSinceEpoch,
       },
@@ -165,8 +185,8 @@ class SqliteContentRepository implements ContentRepository {
           ? UserPreferences.fallbackName
           : storedName,
       autoSummaryRequested: values['auto_summary'] == '1',
-      whatsapp: sourceLinkFromStorage(values['whatsapp_link']),
-      gmail: sourceLinkFromStorage(values['gmail_link']),
+      collectNotifications: values['notif_collect'] == '1',
+      enabledSources: _sourcesFromStorage(values['notif_sources']),
     );
   }
 
@@ -177,8 +197,12 @@ class SqliteContentRepository implements ContentRepository {
         : preferences.profileName.trim();
     await _put('profile_name', name);
     await _put('auto_summary', preferences.autoSummaryRequested ? '1' : '0');
-    await _put('whatsapp_link', sourceLinkToStorage(preferences.whatsapp));
-    await _put('gmail_link', sourceLinkToStorage(preferences.gmail));
+    // Ces deux clés sont aussi lues par le service Android natif.
+    await _put('notif_collect', preferences.collectNotifications ? '1' : '0');
+    await _put(
+      'notif_sources',
+      preferences.enabledSources.map((source) => source.id).join(','),
+    );
   }
 
   @override
@@ -187,6 +211,7 @@ class SqliteContentRepository implements ContentRepository {
       await txn.delete('tasks');
       await txn.delete('events');
       await txn.delete('memories');
+      await txn.delete('captured_notifications');
     });
   }
 
@@ -212,12 +237,25 @@ void _validateEvent(DateTime startsAt, DateTime endsAt) {
   }
 }
 
+Set<NotificationSource> _sourcesFromStorage(String? value) {
+  if (value == null) {
+    return UserPreferences.defaults.enabledSources;
+  }
+  return {
+    for (final id in value.split(',')) ?NotificationSource.fromId(id.trim()),
+  };
+}
+
 TaskItem _taskFromRow(Map<String, Object?> row) {
   final due = row['due_at'] as int?;
   return TaskItem(
     id: row['id']! as String,
     title: row['title']! as String,
+    description: (row['description'] as String?) ?? '',
     dueAt: due == null ? null : DateTime.fromMillisecondsSinceEpoch(due),
+    hasTime: ((row['has_time'] as int?) ?? 0) == 1,
+    durationMinutes: row['duration_min'] as int?,
+    reminderMinutes: row['reminder_min'] as int?,
     done: (row['done'] as int) == 1,
     updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at']! as int),
   );

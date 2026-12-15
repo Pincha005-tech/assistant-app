@@ -6,12 +6,14 @@ plugins {
 
 android {
     namespace = "com.agostinho.agostinho_app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // requis par flutter_local_notifications
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        // Requis par flutter_local_notifications (rappels programmés).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -32,6 +34,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {

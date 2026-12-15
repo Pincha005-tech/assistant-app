@@ -12,11 +12,22 @@ class MemoryContentRepository implements ContentRepository {
   Future<List<TaskItem>> listTasks() async => [...tasks];
 
   @override
-  Future<TaskItem> addTask({required String title, DateTime? dueAt}) async {
+  Future<TaskItem> addTask({
+    required String title,
+    DateTime? dueAt,
+    String description = '',
+    bool hasTime = false,
+    int? durationMinutes,
+    int? reminderMinutes,
+  }) async {
     final task = TaskItem(
       id: newId(),
       title: title.trim(),
+      description: description.trim(),
       dueAt: dueAt,
+      hasTime: dueAt != null && hasTime,
+      durationMinutes: durationMinutes,
+      reminderMinutes: reminderMinutes,
       done: false,
       updatedAt: DateTime.now(),
     );

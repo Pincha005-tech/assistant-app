@@ -8,7 +8,7 @@ class AppDatabase {
   final Database db;
 
   static const fileName = 'assistant.sqlite';
-  static const version = 2;
+  static const version = 3;
 
   static Future<AppDatabase> open({String? databasePath}) async {
     final file = databasePath ??
@@ -22,10 +22,16 @@ class AppDatabase {
       onCreate: (db, createdVersion) async {
         await _createConversationTables(db);
         await _createContentTables(db);
+        await _upgradeTasksToV3(db);
+        await _createNotificationTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createContentTables(db);
+        }
+        if (oldVersion < 3) {
+          await _upgradeTasksToV3(db);
+          await _createNotificationTables(db);
         }
       },
     );
@@ -93,4 +99,39 @@ Future<void> _createContentTables(Database db) async {
       updated_at INTEGER NOT NULL
     )
   ''');
+}
+
+/// v3 : heure, description, durée et rappel sur les tâches.
+/// Les tâches existantes gardent leur date ; sans heure (has_time = 0).
+Future<void> _upgradeTasksToV3(Database db) async {
+  await db.execute(
+    "ALTER TABLE tasks ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+  );
+  await db.execute(
+    'ALTER TABLE tasks ADD COLUMN has_time INTEGER NOT NULL DEFAULT 0',
+  );
+  await db.execute('ALTER TABLE tasks ADD COLUMN duration_min INTEGER');
+  await db.execute('ALTER TABLE tasks ADD COLUMN reminder_min INTEGER');
+}
+
+/// Table remplie par le service natif NovaNotificationListener (Kotlin) :
+/// le schéma doit rester identique des deux côtés.
+Future<void> _createNotificationTables(Database db) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS captured_notifications (
+      id TEXT PRIMARY KEY,
+      package TEXT NOT NULL,
+      source TEXT NOT NULL,
+      app_label TEXT NOT NULL,
+      sender TEXT NOT NULL,
+      body TEXT NOT NULL,
+      category TEXT NOT NULL,
+      received_at INTEGER NOT NULL,
+      analyzed_at INTEGER
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_captured_received '
+    'ON captured_notifications(received_at)',
+  );
 }

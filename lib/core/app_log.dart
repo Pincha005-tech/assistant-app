@@ -18,6 +18,10 @@ const allowedLogEvents = <String>{
   'memory_deleted',
   'preferences_saved',
   'personal_data_deleted',
+  'reminder_init_failed',
+  'reminder_scheduled',
+  'notifications_deleted',
+  'notifications_summary',
   'ai_unavailable',
 };
 

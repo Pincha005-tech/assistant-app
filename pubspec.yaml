@@ -40,6 +40,8 @@ dependencies:
   path_provider: ^2.1.5
   path: ^1.9.1
   sqflite_common_ffi: ^2.3.7+1
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

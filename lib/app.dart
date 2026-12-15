@@ -4,11 +4,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/copy.dart';
 import 'data/local/content_repository.dart';
 import 'data/local/conversation_repository.dart';
+import 'data/local/notification_repository.dart';
 import 'features/shell/main_shell.dart';
 import 'features/shell/nova_scope.dart';
 import 'features/shell/nova_store.dart';
 import 'features/splash/splash_screen.dart';
 import 'services/ai_client.dart';
+import 'services/notification_access.dart';
+import 'services/reminder_scheduler.dart';
 import 'theme/nova_theme.dart';
 
 class AssistantApp extends StatefulWidget {
@@ -16,12 +19,18 @@ class AssistantApp extends StatefulWidget {
     super.key,
     required this.conversations,
     required this.content,
+    this.notifications,
+    this.reminders = const NoReminderScheduler(),
+    this.notificationAccess = const UnsupportedNotificationAccess(),
     this.ai = const UnavailableAiClient(),
     this.splashDuration = const Duration(milliseconds: 900),
   });
 
   final ConversationRepository conversations;
   final ContentRepository content;
+  final NotificationRepository? notifications;
+  final ReminderScheduler reminders;
+  final NotificationAccess notificationAccess;
   final AiClient ai;
   final Duration splashDuration;
 
@@ -33,6 +42,9 @@ class _AssistantAppState extends State<AssistantApp> {
   late final NovaStore _store = NovaStore(
     conversations: widget.conversations,
     content: widget.content,
+    notificationRepository: widget.notifications,
+    reminders: widget.reminders,
+    notificationAccess: widget.notificationAccess,
     ai: widget.ai,
   );
   var _holdSplash = true;

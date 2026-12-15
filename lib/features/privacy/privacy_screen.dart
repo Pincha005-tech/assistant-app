@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/copy.dart';
 import '../../theme/nova_theme.dart';
 import '../../ui/confirm_dialog.dart';
-import '../notifications/notifications_screen.dart';
 import '../shell/nova_scope.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -86,27 +85,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          ListTile(
-            leading: const Icon(Icons.hub_outlined),
-            title: const Text(Copy.sources),
-            subtitle: const Text('Gmail, WhatsApp'),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const NotificationsScreen(),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.shield_outlined),
-            title: const Text(Copy.privacy),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const PrivacyScreen()),
-              );
-            },
-          ),
         ],
       ),
     );

@@ -1,5 +1,5 @@
 abstract final class Copy {
-  static const appName = 'Audrey';
+  static const appName = 'Nova';
   static const tagline = 'Votre assistant personnel intelligent';
   static const slogan = 'Organisez. Apprenez. Avancez.';
   static const loading = 'Ouverture des données locales';
@@ -12,7 +12,7 @@ abstract final class Copy {
   static const noPlans =
       'Rien de prévu pour le moment. Vos tâches et vos événements apparaîtront ici.';
   static const chatTile = 'Chat IA';
-  static const chatTileDetail = 'Discuter avec Audrey';
+  static const chatTileDetail = 'Discuter avec Nova';
   static const agendaTile = 'Agenda';
   static const agendaTileDetail = 'Voir vos événements';
   static const tasksTile = 'Tâches';
@@ -46,6 +46,26 @@ abstract final class Copy {
   static const today = 'Aujourd\'hui';
   static const thisWeek = 'Cette semaine';
   static const upcoming = 'À venir';
+  static const add = 'Ajouter';
+  static const allDay = 'Sans heure';
+  static const taskKind = 'Tâche';
+  static const eventKind = 'Événement';
+  static const emptyToday = 'Rien de prévu aujourd\'hui.';
+  static const descriptionLabel = 'Description (facultative)';
+  static const timeLabel = 'Heure';
+  static const noTime = 'Sans heure précise';
+  static const durationLabel = 'Durée';
+  static const noDuration = 'Aucune durée';
+  static const reminderTitle = 'Rappel';
+  static const noReminder = 'Aucun rappel';
+  static const reminderDenied =
+      'Les notifications sont refusées : le rappel ne sonnera pas. Vous pouvez les autoriser dans les réglages Android.';
+  static const deleteTaskTitle = 'Supprimer cette tâche ?';
+  static const deleteTaskBody =
+      'La tâche et son rappel seront effacés de cet appareil.';
+  static const statusLabel = 'Statut';
+  static const statusTodo = 'À faire';
+  static const statusDone = 'Terminée';
   static const todo = 'À faire';
   static const done = 'Terminées';
   static const tomorrow = 'Demain';
@@ -68,35 +88,57 @@ abstract final class Copy {
   static const memoryFocus = 'Restez concentré !';
   static const memoryFocusDetail = 'Vos tâches du jour sont enregistrées ici.';
 
-  static const autoSummary = 'Résumé automatique';
-  static const autoSummaryDetail =
-      'Ce choix est enregistré sur cet appareil. Le résumé des communications démarrera seulement quand une source sera vraiment connectée.';
-  static const authorizedSources = 'Sources';
+  static const refresh = 'Actualiser';
+  static const accessGranted = 'Accès aux notifications activé';
+  static const accessMissing = 'Accès aux notifications non activé';
+  static const accessExplanation =
+      'Android demande votre autorisation pour que Nova lise les notifications des applications choisies ci-dessous. Nova ne répond à aucun message, n\'en supprime aucun et n\'envoie rien. Vous pouvez retirer l\'accès à tout moment.';
+  static const openAndroidSettings = 'Ouvrir les réglages Android';
+  static const collectTitle = 'Collecter les notifications';
+  static const collectDetail =
+      'Les notifications reçues après l\'autorisation sont enregistrées sur cet appareil.';
+  static const collectWaitingAccess =
+      'Activé dans Nova, mais Android n\'a pas encore donné l\'accès : rien n\'est collecté.';
+  static const authorizedSources = 'Applications suivies';
   static const whatsapp = 'WhatsApp';
-  static const whatsappDetail = 'Lire les notifications';
   static const gmail = 'Gmail';
-  static const gmailDetail = 'Lire les e-mails';
-  static const statusOff = 'Non connecté';
-  static const statusAuthorization = 'Autorisation nécessaire';
-  static const statusConnected = 'Connecté';
+  static const sms = 'Messages (SMS)';
+  static const sourceOff = 'Exclue : ses notifications ne sont pas enregistrées';
+  static const sourceCollecting = 'Collecte active';
+  static const sourceWaiting = 'En attente de l\'accès Android et de l\'interrupteur';
+  static const summaryTitle = 'Résumé à la demande';
+  static const summarize = 'Résumer';
+  static const summarizing = 'Résumé en cours…';
+  static const nothingToSummarize = 'Aucune notification sur cette période.';
+  static const aiNotConnectedForSummary =
+      'Le modèle IA n\'est pas connecté : aucun résumé rédigé n\'a été généré. Le décompte ci-dessus est factuel.';
+  static const summaryFailed = 'Le résumé a échoué. Réessayez.';
+  static const collectedTitle = 'Notifications enregistrées';
+  static const deleteAll = 'Tout supprimer';
+  static const deleteNotificationsTitle = 'Supprimer les notifications ?';
+  static const deleteNotificationsBody =
+      'Les notifications enregistrées par Nova seront effacées de cet appareil. Celles d\'Android ne sont pas touchées.';
+  static const emptyNotifications =
+      'Aucune notification collectée pour l\'instant. Activez l\'accès Android et la collecte : les prochaines notifications apparaîtront ici.';
+  static const analyzed = 'Analysée';
+  static const notAnalyzed = 'Non analysée';
   static const noCommunicationSummary =
-      'Aucun résumé de communication. WhatsApp et Gmail ne sont pas connectés.';
+      'Aucune notification collectée. Activez la collecte dans l\'onglet Notifications.';
   static const securityTitle = 'Vos données sont en sécurité';
   static const securityBody =
-      'Aucune action n\'est effectuée à votre place. Audrey ne lit rien sans votre accord et n\'envoie aucun message.';
+      'Aucune action n\'est effectuée à votre place. Nova ne lit rien sans votre accord et n\'envoie aucun message.';
 
   static const profile = 'Profil';
   static const displayName = 'Nom affiché';
   static const privacy = 'Confidentialité';
-  static const sources = 'Sources connectées';
   static const privacyIntro =
-      'Audrey fonctionne sur le téléphone. Votre ordinateur n\'est pas nécessaire.';
+      'Nova fonctionne sur le téléphone. Votre ordinateur n\'est pas nécessaire.';
   static const privacyNoMic =
       'Le micro n\'est pas utilisé. Il n\'y a pas d\'écoute permanente.';
   static const privacyNoSend =
-      'Audrey ne répond pas aux e-mails et n\'envoie pas de message.';
+      'Nova ne répond pas aux e-mails et n\'envoie pas de message.';
   static const privacyOptional =
-      'Chaque source reste facultative. Vous pouvez la couper sans perdre le chat, l\'agenda ou les tâches.';
+      'Chaque application suivie reste facultative. Vous pouvez la couper sans perdre le chat, l\'agenda ou les tâches.';
   static const deleteData = 'Supprimer les données';
   static const deleteDataBody =
       'Les conversations, tâches, événements et informations mémorisées seront effacés de cet appareil.';

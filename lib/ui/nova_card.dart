@@ -23,7 +23,9 @@ class NovaCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: NovaColors.cardBorder),
       ),
-      child: child,
+      // Material transparent : les ListTile/Switch posés dans la carte peignent
+      // leur fond et leurs effets au-dessus de la décoration.
+      child: Material(type: MaterialType.transparency, child: child),
     );
     if (onTap == null) {
       return card;

@@ -1,3 +1,5 @@
+import '../data/local/records.dart';
+
 const _weekdays = [
   'lundi',
   'mardi',
@@ -51,6 +53,15 @@ String formatShortDate(DateTime value) {
   return '${two(local.day)}/${two(local.month)}/${local.year} ${two(local.hour)}:${two(local.minute)}';
 }
 
+String formatDuration(int minutes) {
+  if (minutes < 60) {
+    return '$minutes min';
+  }
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  return rest == 0 ? '$hours h' : '$hours h ${rest.toString().padLeft(2, '0')}';
+}
+
 String formatClock(DateTime value) {
   final local = value.toLocal();
   String two(int number) => number.toString().padLeft(2, '0');
@@ -73,10 +84,20 @@ String formatDueLabel(DateTime? due, DateTime now) {
   if (day == today) {
     return 'Aujourd\'hui';
   }
-  if (day == today.add(const Duration(days: 1))) {
+  if (day == addDays(today, 1)) {
     return 'Demain';
   }
   return '${due.day} ${_shortMonths[due.month - 1]}';
+}
+
+/// « Demain · 14:30 », « 10 déc. », « Sans échéance »…
+String formatTaskDue(TaskItem task, DateTime now) {
+  final due = task.dueAt;
+  final label = formatDueLabel(due, now);
+  if (due == null || !task.hasTime) {
+    return label;
+  }
+  return '$label · ${formatClock(due)}';
 }
 
 String dailySummaryText({
@@ -105,7 +126,14 @@ DateTime dateOnly(DateTime value) {
   return DateTime(local.year, local.month, local.day);
 }
 
+/// Ajoute des jours calendaires (pas des tranches de 24 h) : reste correct
+/// aux changements d'heure d'été/hiver, de mois et d'année.
+DateTime addDays(DateTime day, int days) {
+  return DateTime(day.year, day.month, day.day + days);
+}
+
+/// Lundi de la semaine de [value], à minuit, en heure locale.
 DateTime startOfWeek(DateTime value) {
   final day = dateOnly(value);
-  return day.subtract(Duration(days: day.weekday - 1));
+  return addDays(day, -(day.weekday - 1));
 }

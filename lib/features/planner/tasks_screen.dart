@@ -81,13 +81,28 @@ class _TasksScreenState extends State<TasksScreen> {
                             },
                           ),
                           Expanded(
-                            child: Text(
-                              task.title,
-                              style: TextStyle(
-                                decoration: task.done
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  task.title,
+                                  style: TextStyle(
+                                    decoration: task.done
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                if (task.description.isNotEmpty)
+                                  Text(
+                                    task.description,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: NovaColors.textFaint,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           Container(
@@ -100,7 +115,7 @@ class _TasksScreenState extends State<TasksScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              formatDueLabel(task.dueAt, DateTime.now()),
+                              formatTaskDue(task, store.now),
                               style: const TextStyle(fontSize: 12),
                             ),
                           ),
